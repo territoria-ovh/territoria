@@ -646,7 +646,7 @@ def _enregistrer_acte(document,genere,sources,cites,vigilances,avertissement,ava
  jour=legal_sources.today();plus_ancien=dates[0]
  date_lisible='/'.join(reversed(plus_ancien.split('-')))
  vigilances.append(f'Les copies des textes cités sont datées du {date_lisible} pour les plus anciennes. Vérifier leur vigueur avant {avant}.')
- if not document['logo'] and not branding.gabarit_file(DATA):vigilances.append('Ajoutez le logo de votre collectivité depuis le bouton « Logo et collectivité » pour l’insérer dans les documents.')
+ if not document['logo'] and not branding.gabarit_file(DATA):vigilances.append(branding.VIGILANCE_LOGO)
  resultat={'id':ident,'download':'/api/arretes/'+ident+'/file','document':document,'vigilances':vigilances,
   'legal':{'as_of':plus_ancien,'status':'bases_disponibles' if plus_ancien==jour else 'cache_date','sources':[{k:sources[a].get(k) for k in ('code','article','url','as_of','sha256')} for a in cites]},
   'warning':avertissement}

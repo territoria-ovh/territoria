@@ -197,11 +197,22 @@ class StatistiquesTests(Base):
         self.assertEqual(stats['par_assistant'], [{'assistant': 'arrete', 'nombre': 1}, {'assistant': 'redaction', 'nombre': 1}])
         self.assertEqual(stats['par_mode'], {'sources': 1, 'libre': 1})
 
+    def test_precisions_essais_sans_compte_et_word_comptes_a_part(self):
+        maintenant = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
+        with sqlite3.connect(server.DB) as c:
+            for action, statut in [('connexion_visiteur', 'ok'), ('connexion_visiteur', 'ok'), ('precision', 'ok'), ('precision', 'erreur'),
+                                   ('arrete', 'ok'), ('projet_telecharge', 'ok')]:
+                c.execute('INSERT INTO activite(quand,action,statut) VALUES (?,?,?)', ('2026-11-01T09:00:00+00:00', action, statut))
+        totaux = administration.statistiques(server.DB, 30, maintenant)['totaux']
+        self.assertEqual((totaux['essais_visiteur'], totaux['precisions'], totaux['projets_telecharges']), (2, 1, 1))
+        self.assertEqual((totaux['demandes'], totaux['erreurs']), (1, 1))  # une demande de précision n'est pas une demande de plus
+
     def test_route_des_statistiques(self):
         statut, stats = self.appel('GET', '/api/admin/statistiques')
         self.assertEqual((statut, stats['jours']), (200, 30))
         self.assertIsNone(stats['totaux']['duree_moyenne_ms'])  # rien de mesuré : pas de « 0 ms » trompeur
         self.assertEqual(stats['totaux']['demandes'], 0)
+        self.assertEqual([stats['totaux'][cle] for cle in ('precisions', 'essais_visiteur', 'projets_telecharges')], [0, 0, 0])
 
 
 class ConservationTests(Base):

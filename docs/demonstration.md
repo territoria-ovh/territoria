@@ -32,7 +32,8 @@ Sur ce serveur seulement :
     Au registre des actes, le numéro reste et l'objet saisi est remplacé par « Acte d'essai effacé ». Une
     sauvegarde faite entre-temps garde ces contenus : ne conservez pas les sauvegardes d'un serveur de démonstration.
 - **Hors des moteurs de recherche, et en HTTPS seulement** : chaque réponse du serveur de démonstration porte
-  `X-Robots-Tag: noindex, nofollow` et, en HTTPS, `Strict-Transport-Security`.
+  `X-Robots-Tag: noindex, nofollow` et, en HTTPS, `Strict-Transport-Security`. Son `robots.txt` laisse les robots lire
+  les pages, sans quoi ils ne verraient pas ce `noindex`, et leur ferme `/api/`.
 
 ## 1. Ce qu'il faut
 

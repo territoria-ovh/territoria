@@ -373,7 +373,8 @@ class ConversationTests(Base):
                         'Séance du 15 décembre 2026', 'Certifiée exécutoire'):
             self.assertIn(attendu, texte)
         from territoria import administration
-        self.assertEqual(administration.activite(server.DB, 5)[0]['action'], 'deliberation')  # avant la lecture du Word
+        telecharge, redige = administration.activite(server.DB, 5)[:2]  # du plus récent au plus ancien
+        self.assertEqual((telecharge['action'], telecharge['detail'], redige['action']), ('projet_telecharge', 'deliberation', 'deliberation'))
 
     def test_reference_inventee_rejouee_une_fois_puis_refusee(self):
         mauvaise = completion(considerants=('Vu l’article L2121-29 du CGCT,',))
