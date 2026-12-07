@@ -15,6 +15,8 @@ from legal_sources import _plain
 
 
 GABARIT_MAX=5*1024*1024
+# Seul l'administrateur règle le logo : la vigilance s'adresse aussi aux agents, qui ne peuvent que le consulter.
+VIGILANCE_LOGO='Aucun logo n’est enregistré : l’administrateur de TerritorIA peut l’ajouter depuis le bouton « Logo et collectivité » pour l’insérer dans les prochains documents.'
 
 
 def profile(data_dir):

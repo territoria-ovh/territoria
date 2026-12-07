@@ -121,3 +121,20 @@ test('l’administrateur garde le formulaire d’enregistrement', async () => {
     assert.match(html, /id="identity-file"/);
   }
 });
+
+test('les statistiques montrent les demandes de précision, les Word et, en démonstration, les essais sans compte', () => {
+  const stats = {jours: 30, par_jour: [{jour: '2026-12-07', questions: 1, arretes: 1}], par_assistant: [], par_mode: {sources: 0, libre: 1},
+    totaux: {demandes: 2, questions: 1, arretes: 1, documents_importes: 0, erreurs: 0, duree_moyenne_ms: 9000, duree_max_ms: 14000,
+             precisions: 3, essais_visiteur: 4, projets_telecharges: 5},
+    retours: {utiles: 0, a_ameliorer: 0, signalements: 0}};
+  const ADMIN = {id: 'ad', role: 'administrateur', nom: 'Admin'};
+  for (const [session, demonstration] of [[{...DEMONSTRATION, utilisateur: ADMIN}, true], [{mode: 'comptes', version: '0.2.2', utilisateur: ADMIN}, false]]) {
+    const ui = interfaceAccueil({session});
+    ui.run(`state.admin = {assistants: [], stats: ${JSON.stringify(stats)}}`);
+    const html = ui.run('adminStats()');
+    assert.match(html, /<small>Demandes de précision<\/small><b>3<\/b>/);
+    assert.match(html, /<small>Word téléchargés<\/small><b>5<\/b>/);
+    if (demonstration) assert.match(html, /<small>Essais sans compte<\/small><b>4<\/b>/);
+    else assert.doesNotMatch(html, /Essais sans compte/);  // une installation n'a pas de visiteurs
+  }
+});

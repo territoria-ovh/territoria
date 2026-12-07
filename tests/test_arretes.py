@@ -154,6 +154,11 @@ class ArreteTemplateTests(unittest.TestCase):
         result=arretes.finish({'prepared':prepared,'completion':self.completion},self.root,'local')
         self.assertFalse(any('cache' in v for v in result['vigilances']))
 
+    def test_sans_logo_la_vigilance_renvoie_a_l_administrateur(self):
+        prepared=arretes.prepare(self.input,self.root,'local')
+        result=arretes.finish({'prepared':prepared,'completion':self.completion},self.root,'local')
+        self.assertEqual([v for v in result['vigilances'] if 'logo' in v],[arretes.branding.VIGILANCE_LOGO])
+
     def test_missing_mandatory_input_is_rejected(self):
         with self.assertRaises(ValueError):
             arretes.prepare({'collectivite':'Testville'},self.root,'local')

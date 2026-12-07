@@ -138,7 +138,16 @@ class ConversationTests(Base):
         for attendu in ('ARRÊTE', 'Vu le code général de la fonction publique', 'Mme Claire Durand est nommée', 'Notifié'):
             self.assertIn(attendu, texte)
         from territoria import administration
-        self.assertEqual(administration.activite(server.DB, 5)[0]['action'], 'arrete')
+        self.assertEqual([x['action'] for x in administration.activite(server.DB, 5)[:2]], ['projet_telecharge', 'arrete'])  # le Word compte à part
+
+    def test_sans_logo_la_vigilance_renvoie_a_l_administrateur(self):
+        import branding
+        with patch.object(llm_backend, 'chat', return_value=completion()):
+            artefact = self.appel('POST', '/api/chat', {'question': NOMINATION, 'mode': 'libre'})[1]['artifact']
+        # Un agent ne peut que consulter « Logo et collectivité » : la vigilance ne lui demande pas d'agir lui-même.
+        self.assertEqual([v for v in artefact['vigilances'] if 'logo' in v], [branding.VIGILANCE_LOGO])
+        self.assertIn('l’administrateur', branding.VIGILANCE_LOGO)
+        self.assertNotIn('Ajoutez', branding.VIGILANCE_LOGO)
 
     def test_avec_le_papier_a_en_tete_de_la_collectivite(self):
         import branding

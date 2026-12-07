@@ -6,6 +6,7 @@ import io
 import json
 import os
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -178,6 +179,23 @@ class WebTests(unittest.TestCase):
         r = web.handle('GET', '/', NAVIGATEUR, b'')
         self.assertEqual((r.status, self.entetes(r)['content-type']), (200, 'text/html; charset=utf-8'))
         self.assertEqual(web.handle('GET', '/../server.py', NAVIGATEUR, b'').status, 404)
+
+    def test_icones_et_robots_servis(self):
+        # Navigateurs et robots les demandent d'eux-mêmes : sans eux, chaque visite laissait des 404 au journal.
+        r = web.handle('GET', '/favicon.ico', NAVIGATEUR, b'')
+        self.assertEqual((r.status, self.entetes(r)['content-type'].split(';')[0]), (200, 'image/png'))
+        self.assertEqual(r.body, (server.PUBLIC / 'favicon.png').read_bytes())
+        r = web.handle('GET', '/apple-touch-icon.png', NAVIGATEUR, b'')
+        self.assertEqual((r.status, self.entetes(r)['content-type'].split(';')[0]), (200, 'image/png'))
+        self.assertEqual(struct.unpack('>II', r.body[16:24]), (180, 180))  # la taille attendue par iOS
+        self.assertEqual(r.body[25], 2)  # couleurs sans transparence : iOS peindrait la transparence en noir
+        self.assertEqual(web.handle('GET', '/apple-touch-icon-precomposed.png', NAVIGATEUR, b'').body, r.body)
+        self.assertIn('<link rel="apple-touch-icon" href="/apple-touch-icon.png">', (server.PUBLIC / 'index.html').read_text(encoding='utf-8'))
+        r = web.handle('GET', '/robots.txt', NAVIGATEUR, b'')
+        self.assertEqual((r.status, self.entetes(r)['content-type']), (200, 'text/plain; charset=utf-8'))
+        lignes = r.body.decode('utf-8').splitlines()
+        self.assertIn('Disallow: /api/', lignes)
+        self.assertNotIn('Disallow: /', lignes)  # la démonstration répond « noindex » : un robot doit pouvoir le lire
 
     def test_document_original_et_integrite(self):
         r = web.handle('GET', '/api/documents/cgfp-l121-1/file', NAVIGATEUR, b'')
