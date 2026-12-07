@@ -84,6 +84,10 @@ TYPES_AUDIO = {'webm': 'audio/webm', 'ogg': 'audio/ogg', 'mp3': 'audio/mpeg', 'm
                'wav': 'audio/wav', 'aac': 'audio/aac', 'flac': 'audio/flac', 'mov': 'video/quicktime'}
 
 
+# Noms que navigateurs et robots demandent d'eux-mêmes, sans lien dans la page.
+ALIAS_STATIQUES = {'/favicon.ico': 'favicon.png', '/apple-touch-icon-precomposed.png': 'apple-touch-icon.png'}
+
+
 def _reponse(status, corps, type_contenu='application/json; charset=utf-8', disposition=None):
     entetes = [('Content-Type', type_contenu), ('X-Content-Type-Options', 'nosniff'), ('Cache-Control', 'no-store'),
                ('Content-Security-Policy', CSP)]
@@ -922,7 +926,9 @@ def _get(p, q, compte):
         except (OSError, ValueError, AttributeError):
             genre = ''
         nom = 'projet-deliberation.docx' if genre == 'deliberation' else 'projet-arrete.docx'
-        return _reponse(200, file.read_bytes(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        corps = file.read_bytes()
+        _noter('projet_telecharge', ident, 'deliberation' if genre == 'deliberation' else 'arrete')
+        return _reponse(200, corps, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                         f'attachment; filename="{nom}"')
     if p.startswith('/api/documents/') and p.endswith('/file'):
         ident = p.split('/')[3]
@@ -937,7 +943,7 @@ def _get(p, q, compte):
         if typ not in ('application/pdf', 'text/plain', 'text/markdown'):
             typ = 'application/octet-stream'
         return _reponse(200, raw, typ, 'inline' if typ == 'application/pdf' else 'attachment')
-    path = server.PUBLIC / ('index.html' if p == '/' else p.lstrip('/'))
+    path = server.PUBLIC / (ALIAS_STATIQUES.get(p) or ('index.html' if p == '/' else p.lstrip('/')))
     if not path.resolve().is_relative_to(server.PUBLIC.resolve()) or not path.is_file():
         return _json(404, {'error': 'Introuvable.'})
     typ = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'

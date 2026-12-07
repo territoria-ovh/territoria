@@ -31,6 +31,7 @@ ACTIONS = {
     'arrete': 'Arrêté rédigé',
     'deliberation': 'Délibération rédigée',
     'precision': 'Précision demandée pour un arrêté',
+    'projet_telecharge': 'Projet Word téléchargé',
     'document_importe': 'Document importé',
     'document_supprime': 'Document supprimé',
     'conversation_supprimee': 'Conversation supprimée',
@@ -250,6 +251,8 @@ def statistiques(base: Path, jours=30, maintenant: datetime | None = None) -> di
             "SELECT SUM(action IN ('question','arrete','deliberation')) AS demandes, SUM(action='question') AS questions, "
             "SUM(action IN ('arrete','deliberation')) AS arretes, SUM(action='document_importe' AND statut='ok') AS documents_importes, "
             "SUM(action IN ('question','arrete','deliberation','precision') AND statut='erreur') AS erreurs, "
+            "SUM(action='precision' AND statut='ok') AS precisions, SUM(action='connexion_visiteur') AS essais_visiteur, "
+            "SUM(action='projet_telecharge') AS projets_telecharges, "
             "CAST(AVG(CASE WHEN action IN ('question','arrete','deliberation') AND statut='ok' THEN duree_ms END) AS INTEGER) AS duree_moyenne_ms, "
             "MAX(CASE WHEN action IN ('question','arrete','deliberation') AND statut='ok' THEN duree_ms END) AS duree_max_ms "
             'FROM activite WHERE quand>=?', (depuis,)).fetchone())

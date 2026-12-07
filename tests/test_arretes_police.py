@@ -127,7 +127,7 @@ class ConversationTests(Base):
         for attendu in ('ARRÊTE', 'huitième partie', 'sauf pour les riverains'):
             self.assertIn(attendu, texte)
         from territoria import administration
-        self.assertEqual(administration.activite(server.DB, 5)[0]['action'], 'arrete')
+        self.assertEqual([x['action'] for x in administration.activite(server.DB, 5)[:2]], ['projet_telecharge', 'arrete'])  # le Word compte à part
 
     def test_sans_article_de_signalisation_le_message_n_en_parle_pas(self):
         # Test de la démonstration : un arrêté d'échafaudage demandait de compléter « l'exécutant de la signalisation ».

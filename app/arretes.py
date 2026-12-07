@@ -386,7 +386,7 @@ def finish(payload, data_dir, model):
     if cache:
         result['vigilances'].insert(0,cache)
     if not document['logo'] and not branding.gabarit_file(data_dir):
-        result['vigilances'].append('Ajoutez le logo de votre collectivité depuis le bouton « Logo et collectivité » de l’écran d’accueil pour l’insérer dans les prochains documents.')
+        result['vigilances'].append(branding.VIGILANCE_LOGO)
     if not prepared['examples']:
         result['vigilances'].append('Aucun modèle du dossier ne correspond précisément au sujet ; la trame générale doit être adaptée.')
     return _exporter(result, data_dir)
