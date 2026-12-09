@@ -7,7 +7,9 @@ import re
 COMMUNAL = r'commune|ville|mairie|municipalit[ée]|maire'
 INTERCOMMUNAL = r"communaut[ée] (?:de communes|d[’']agglom[ée]ration|urbaine)|m[ée]tropole"
 LIAISON = r"(?:de|du|des)[ \t]+|d['’]"
-MENTION = re.compile(rf'\b(?P<genre>{INTERCOMMUNAL}|{COMMUNAL})[ \t]+(?P<liaison>{LIAISON})?', re.I)
+# « commune fictive de Val-Exemple » : le qualificatif, fréquent en démonstration, ne fait pas partie du nom.
+MENTION = re.compile(rf'\b(?P<genre>{INTERCOMMUNAL}|{COMMUNAL})[ \t]+(?:fictive?[ \t]+(?={LIAISON}))?(?P<liaison>{LIAISON})?',
+                     re.I)
 
 # Un nom composé peut contenir des traits d'union, des apostrophes et des particules.
 # La première minuscule est admise après « commune de » (les demandes peuvent être saisies en minuscules).
@@ -55,8 +57,24 @@ def collectivite(question: str) -> str:
     return ''
 
 
+ENTRE_PARENTHESES = re.compile(r'\s*(?P<nom>[^()]+?)\s*\((?:commune|ville)(?:\s+fictive)?\)\s*', re.I)
+
+
+def libelle_communal(collectivite: str) -> str:
+    """« Démoville (commune fictive) », libellé possible de l'identité, devient « Commune de Démoville »."""
+    match = ENTRE_PARENTHESES.fullmatch(collectivite)
+    if not match:
+        return collectivite
+    nom = match['nom']
+    article = re.match(r'(Les|Le)\s+(.+)', nom)
+    if article:
+        return 'Commune ' + {'Le': 'du ', 'Les': 'des '}[article[1]] + article[2]
+    return 'Commune ' + ('d’' if re.match(r'[AEIOUYÀÂÉÈÊËÎÏÔÛÜ]', nom, re.I) else 'de ') + nom
+
+
 def lieu_communal(collectivite: str) -> str:
     """Lieu de signature tiré du libellé : « Commune du Val » donne « Le Val »."""
+    collectivite = libelle_communal(collectivite)
     match = re.fullmatch(rf'\s*(?:commune|ville|mairie)\s+({LIAISON})(.+)', collectivite, re.I)
     if not match:
         return ''

@@ -121,11 +121,16 @@ class OrchestrationInterneTests(Base):
         for cle in ('objet', 'visas', 'considerants', 'lieu_date'):
             self.assertEqual(documents[0][cle], documents[1][cle])
         self.assertEqual(*([a for a in d['articles'] if a['role'] != 'mise_en_oeuvre'] for d in documents))
+        # Le modèle n'a pas repris la fourrière demandée : elle figure quand même dans l'acte, avant et après la révision.
+        controle = next(a['texte'] for a in documents[0]['articles'] if a['role'] == 'controle')
+        self.assertTrue(controle.endswith(' Les véhicules en infraction aux dispositions du présent arrêté pourront être mis '
+                                          'en fourrière dans les conditions prévues par le code de la route.'), controle)
         for acte, clause in ((avant, clause_avant), (apres, clause_apres)):
             statut, word = self.appel('GET', acte['download'])
             self.assertEqual(statut, 200)
             paragraphes = [p.text for p in Document(io.BytesIO(word)).paragraphs]
             self.assertIn(clause, paragraphes)
+            self.assertIn(controle, paragraphes)
             self.assertIn('Mme Anne Fictive', paragraphes)
         self.assertTrue(any('mise en fourrière' in v for v in avant['vigilances']))
         modele.assert_called_once()

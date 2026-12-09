@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: EUPL-1.2
 # SPDX-FileCopyrightText: 2026 Rhiad AZZABI (TerritorIA, SIREN 989 227 731)
 """Collectivité et signataire des arrêtés, de la demande à la trame RH."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 import arrete_conversation
 import arrete_document
+import arretes
 import branding
 from docx import Document
 from territoria import arretes_rh, deliberations
+from territoria.collectivites import lieu_communal
 
 
 IDENTITE = 'Démoville (commune fictive)'
@@ -42,6 +45,24 @@ class CollectiviteActesTests(unittest.TestCase):
             donnees, relance = arrete_conversation.prepare(demande, None, dossier)
         self.assertEqual((relance, donnees['collectivite']), ('', 'Commune de Villeneuve-Exemple'))
 
+    def test_une_commune_dite_fictive_prime_aussi_sur_le_profil(self):
+        demande = ('Rédige un arrêté temporaire de stationnement pour la commune fictive de Val-Exemplaire : '
+                   'stationnement interdit rue des Tilleuls, du 15 au 17 janvier 2027, pour un déménagement.')
+        with tempfile.TemporaryDirectory() as tmp:
+            dossier = Path(tmp)
+            branding.save(dossier, {'collectivite': IDENTITE})
+            donnees, relance = arrete_conversation.prepare(demande, None, dossier)
+        self.assertEqual((relance, donnees['collectivite']), ('', 'Commune de Val-Exemplaire'))
+
+    def test_extraire_une_collectivite_dite_fictive(self):
+        cas = (('Arrêté pour la ville fictive de Bourg-Exemple, rue des Lilas.', 'Commune de Bourg-Exemple'),
+               ('Pour la commune fictive d’Île-Exemple, interdire le stationnement.', 'Commune d’Île-Exemple'),
+               ('Arrêté de la commune fictive du Val-Exemple portant interdiction.', 'Commune du Val-Exemple'),
+               ('Prends une commune fictive : interdire le stationnement rue des Lilas.', ''))
+        for demande, attendu in cas:
+            with self.subTest(demande=demande):
+                self.assertEqual(arrete_conversation.collectivity(demande), attendu)
+
     def test_la_commune_explicite_reste_reconnue(self):
         self.assertEqual(arrete_conversation.collectivity('Commune de Ville-Exemple-sur-Loire portant interdiction de stationner.'),
                          'Commune de Ville-Exemple-sur-Loire')
@@ -68,6 +89,33 @@ class CollectiviteActesTests(unittest.TestCase):
             with self.subTest(demande=demande):
                 self.assertEqual(arrete_conversation.collectivity(demande), attendu)
                 self.assertEqual(deliberations.collectivite(demande), attendu)
+
+    def test_un_libelle_entre_parentheses_donne_le_lieu_et_le_signataire(self):
+        cas = (('Démoville (commune fictive)', 'Démoville', 'Le Maire de la commune de Démoville'),
+               ('Saint-Exemple (commune)', 'Saint-Exemple', 'Le Maire de la commune de Saint-Exemple'),
+               ('Île-Exemple (ville fictive)', 'Île-Exemple', 'Le Maire de la commune d’Île-Exemple'),
+               ('Le Val-Exemple (commune)', 'Le Val-Exemple', 'Le Maire de la commune du Val-Exemple'))
+        for libelle, lieu, autorite in cas:
+            with self.subTest(libelle=libelle):
+                self.assertEqual(lieu_communal(libelle), lieu)
+                self.assertEqual(arrete_document._commune(libelle), (autorite, lieu))
+                self.assertEqual(arretes_rh._autorite(libelle)[0::2], (autorite, lieu))
+
+    def test_l_identite_de_demonstration_signe_l_arrete_a_demoville(self):
+        sortie = {'objet': 'Stationnement rue des Tilleuls', 'considerant': 'Considérant le déménagement annoncé rue des Tilleuls,',
+                  'mesures': ['Le stationnement est interdit rue des Tilleuls le 15 janvier 2027.']}
+        donnees = {'collectivite': IDENTITE, 'objet': '', 'destinataires': '',
+                   'contexte': 'Interdire le stationnement rue des Tilleuls le 15 janvier 2027 pour un déménagement. La maire signe.'}
+        genere = arretes.read_completion({'choices': [{'message': {'content': json.dumps(sortie)}}]}, donnees)
+        acte = arrete_document.assemble(donnees, genere)
+        self.assertEqual((acte['autorite'], acte['lieu_date']),
+                         ('La Maire de la commune de Démoville', 'Fait à Démoville, le [date de signature]'))
+        with tempfile.TemporaryDirectory() as tmp:
+            fichier = Path(tmp) / 'projet.docx'
+            arrete_document.create_word(fichier, acte)
+            paragraphes = [p.text for p in Document(fichier).paragraphs]
+        self.assertIn('La Maire de la commune de Démoville,', paragraphes)
+        self.assertIn('Fait à Démoville, le [date de signature]', paragraphes)
 
     def test_nom_communal_avec_article_contracte_jusqu_au_lieu_de_signature(self):
         nom = arrete_conversation.collectivity('Arrêté du maire du Val-Exemple portant interdiction de stationner.')
