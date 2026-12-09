@@ -124,5 +124,35 @@ class GuideMistralTests(unittest.TestCase):
         self.assertIn("100 % local par défaut. Option : l'API de Mistral, choisie à l'installation, en connaissance de cause.", readme)
 
 
+class FluxDeDonneesTests(unittest.TestCase):
+    """Où vont les données, et par où : la documentation suit le code (llm_backend, connecteurs, pont Légifrance)."""
+
+    def lire(self, chemin):
+        return (RACINE / chemin).read_text(encoding='utf-8')
+
+    def test_proxy_de_la_collectivite(self):
+        # Le pont Légifrance (client créé avec trust_env=False par la bibliothèque vendue) et l'IA (ProxyHandler({}))
+        # ignorent le proxy ; seul data.gouv.fr (urllib par défaut) le suit.
+        readme = self.lire('README.md')
+        for attendu in ('**Proxy de la collectivité.**', 'seul le connecteur data.gouv.fr passe par le proxy',
+                        'Le pont Légifrance ignore le proxy', '`oauth.piste.gouv.fr`', '`api.piste.gouv.fr`', '`api.mistral.ai`'):
+            self.assertIn(attendu, readme)
+        self.assertNotIn('peut passer par le proxy', self.lire('conteneurs/compose.yaml'))
+        self.assertNotIn('peut emprunter le proxy', self.lire('app/server.py'))
+
+    def test_mistral_en_mode_hors_ligne_et_sans_proxy(self):
+        guide = self.lire('docs/mistral.md')
+        for attendu in ('`TERRITORIA_HORS_LIGNE=1`', 'même en mode hors ligne', 'jamais par un proxy', '`api.mistral.ai`'):
+            self.assertIn(attendu, guide)
+
+    def test_serveur_ia_du_reseau_interne(self):
+        import llm_backend
+        texte = self.lire('docs/acces-lmstudio.md')
+        for attendu in ("## Serveur d'IA sur une autre machine du réseau interne", 'Administration › Intelligence artificielle',
+                        'adresse IP privée', "nom d'hôte exact de `TERRITORIA_LLM_URL`", 'link-local', '**en clair**',
+                        "n'est pas limitée au réseau interne", llm_backend.MESSAGE_HOTE):
+            self.assertIn(attendu, texte)
+
+
 if __name__ == '__main__':
     unittest.main()

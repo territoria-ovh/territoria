@@ -31,6 +31,30 @@ l'adresse choisie (passerelle de `docker0` sous Linux) sont acceptées. Une éco
 si « Serve on Local Network » avait été activé dans LM Studio. L'étape `lmstudio` écrit aussi l'adresse choisie dans
 le réglage `networkInterface` de LM Studio.
 
+## Serveur d'IA sur une autre machine du réseau interne
+
+Par défaut, TerritorIA interroge LM Studio sur ce poste. Un administrateur peut aussi indiquer, dans
+**Administration › Intelligence artificielle** (champ « Adresse du serveur »), un serveur compatible OpenAI installé
+sur une autre machine de la collectivité. TerritorIA n'accepte alors que :
+
+- une adresse IP privée (par exemple `192.168.1.20`, `10.0.0.5` ou `172.16.3.4`) ;
+- `localhost`, `host.docker.internal` et `host.containers.internal` ;
+- le nom d'hôte exact de `TERRITORIA_LLM_URL` (réglage de l'installation, dans `compose.env`), quel que soit le port.
+  Cette adresse, fixée par la personne qui installe, n'est pas limitée au réseau interne : seule une adresse link-local
+  y est refusée.
+
+Tout autre nom, toute autre adresse publique et toute adresse link-local (`169.254.x.x`, `fe80::…`, dont celle des
+métadonnées des hébergeurs) sont refusés : « Seul un serveur IA local ou du réseau interne est accepté. » Avec l'option
+Mistral, seule l'API de Mistral est acceptée.
+
+**Ce qui part alors vers cette machine** : tout ce que l'IA traite, comme avec Mistral ([`mistral.md`](mistral.md)) : les
+questions des agents et les extraits de documents retenus pour y répondre, les extraits des documents importés pour la
+recherche par le sens (si ce serveur propose un modèle de plongements), les données saisies pour les actes et les
+courriers et les projets rédigés, les passages de transcription des séances. Ces textes partent en direct, jamais par un
+proxy, et circulent **en clair** sur le réseau si l'adresse commence par `http://`. Les contrôles décrits plus haut
+(adresse d'écoute, requête marquée absente des journaux) ne portent que sur LM Studio installé sur ce poste : la
+collectivité règle elle-même la journalisation, les accès et le chiffrement de l'autre serveur.
+
 ## Critères d'acceptation
 
 1. `curl -s $TERRITORIA_LLM_URL/models`, lancé **depuis le conteneur `territoria`**, répond.

@@ -27,8 +27,9 @@ services:
       - TERRITORIA_TRANSCRIPTION_MODELE=${TERRITORIA_TRANSCRIPTION_MODELE:-}
       # Aucun appel interne par un proxy : Podman copie par défaut les variables de proxy de la machine dans les conteneurs
       # (Docker, celles de sa configuration). L'application contourne déjà tout proxy pour n8n et le serveur IA ; ces
-      # variables protègent aussi les autres programmes du conteneur (contrôle de santé). Le pont Légifrance, lui, peut
-      # passer par le proxy de la collectivité : il ne transmet que des références publiques.
+      # variables protègent aussi les autres programmes du conteneur (contrôle de santé). Seul le connecteur data.gouv.fr
+      # suit le proxy ; le pont Légifrance l'ignore (sa bibliothèque crée son client HTTP avec trust_env=False), comme
+      # l'API de Mistral : derrière un proxy obligatoire, ils demandent une sortie directe (README, « Proxy de la collectivité »).
       - NO_PROXY=n8n,territoria,faux-llm,host.docker.internal,host.containers.internal,localhost,127.0.0.1
       - no_proxy=n8n,territoria,faux-llm,host.docker.internal,host.containers.internal,localhost,127.0.0.1
     ports:

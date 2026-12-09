@@ -31,8 +31,8 @@ N8N_STATUS = REGLAGES.n8n_status
 MAX_UPLOAD = 20 * 1024 * 1024
 # Les appels internes (webhooks et état de n8n) portent la question, les extraits et le prompt : ils ne passent jamais par
 # un proxy, même si http_proxy est défini dans le conteneur (Podman y copie par défaut les variables de proxy de la
-# machine, Docker celles de sa configuration). Seul le pont Légifrance, qui ne transmet que des références publiques,
-# peut emprunter le proxy de la collectivité.
+# machine, Docker celles de sa configuration). Le pont Légifrance ne passe pas non plus par le proxy : sa bibliothèque crée
+# son client HTTP avec trust_env=False. Seul le connecteur data.gouv.fr suit le proxy de la collectivité.
 _SANS_PROXY = build_opener(ProxyHandler({}))
 
 

@@ -19,6 +19,13 @@ Avec l'option active, TerritorIA envoie à l'API de Mistral (`https://api.mistra
 **Ne partent jamais** : le son des séances (la transcription reste sur le poste), les comptes et les mots de passe, les
 journaux, les sauvegardes. Aucune adresse autre que celle de Mistral n'est joignable pour l'IA.
 
+Le **mode hors ligne** (réponse « non » à l'étape `legifrance`, `TERRITORIA_HORS_LIGNE=1`) ne coupe que les connecteurs
+publics, Légifrance et data.gouv.fr : avec l'option Mistral, les requêtes d'IA partent chez Mistral
+même en mode hors ligne. Pour que plus rien ne parte, revenez à l'IA locale (voir « Revenir à l'IA locale »).
+
+TerritorIA joint Mistral en direct, jamais par un proxy : un proxy qui inspecte le trafic chiffré pourrait lire les
+requêtes. Derrière un proxy obligatoire, il faut donc une sortie directe en HTTPS (port 443) vers `api.mistral.ai`.
+
 ## Les démarches avant d'activer
 
 1. Ouvrir un compte sur **La Plateforme** de Mistral (console.mistral.ai), créer une **clé API** et fixer un **plafond

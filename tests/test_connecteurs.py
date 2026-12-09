@@ -314,6 +314,21 @@ class PontTests(unittest.TestCase):
                 legal_sources.refresh(dossier)
         self.assertIs(lancement.call_args.kwargs['stdin'], subprocess.DEVNULL)
 
+    def test_le_pont_ignore_les_variables_de_proxy(self):
+        # La bibliothèque vendue crée son client HTTP avec trust_env=False : HTTPS_PROXY n'est pas lu, Légifrance demande
+        # une sortie directe (README, « Proxy de la collectivité »). Si une version de la bibliothèque change cela, revoir
+        # la documentation. Réglages vides : aucun identifiant n'est lu, ni dans l'environnement ni dans le trousseau.
+        import asyncio
+        import os
+        from droit_territorial.runtime import Settings
+        with patch.dict(os.environ, {'HTTPS_PROXY': 'http://proxy.exemple:3128', 'https_proxy': 'http://proxy.exemple:3128'}):
+            import legal_bridge
+            service = legal_bridge.Service(Settings())
+        try:
+            self.assertIs(service.transport.client.trust_env, False)
+        finally:
+            asyncio.run(service.close())
+
     def test_le_pont_retire_les_espaces_parasites_de_la_conversion(self):
         import os
         with patch.dict(os.environ):  # le pont règle son environnement en s'important
