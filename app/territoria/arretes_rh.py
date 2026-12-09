@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 from . import deliberations
-from .collectivites import lieu_communal
+from .collectivites import libelle_communal, lieu_communal
 from .deliberations import REDACTION_MAX, ReferenceInventee, _plain, _visas, collectivite, lire, valeurs_donnees  # noqa: F401 (réexportés)
 
 REFERENCE = Path(__file__).resolve().parent / 'ressources' / 'arretes-rh-reference.json'
@@ -187,7 +187,7 @@ def _autorite(nom_collectivite: str, contexte: str = '') -> tuple[str, str, str]
         liaison = 'du ' if nom.startswith('syndicat') else 'de l’' if nom.startswith('agglomération') else 'de la '
         return titre + ' ' + liaison + nom, titre, ''
     if lieu:
-        suite = nom_collectivite.strip().split(None, 1)[1]
+        suite = libelle_communal(nom_collectivite).strip().split(None, 1)[1]
         return titre + ' de la commune ' + suite[0].lower() + suite[1:], titre, lieu
     return titre, titre, ''
 

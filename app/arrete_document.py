@@ -5,7 +5,7 @@ import re
 import branding
 import legal_sources
 from config import REGLAGES
-from territoria.collectivites import lieu_communal
+from territoria.collectivites import libelle_communal, lieu_communal
 from territoria.arretes_rh import titre_autorite
 
 MENTION_DEMONSTRATION='Document de démonstration — sans valeur juridique'
@@ -26,7 +26,7 @@ def _commune(collectivite, contexte=''):
     titre=titre_autorite(contexte)
     if not lieu:
         return titre,''
-    genre, suite=collectivite.strip().split(None,1)
+    genre, suite=libelle_communal(collectivite).strip().split(None,1)
     formule=titre+' ' if genre.lower()=='mairie' else titre+' de la '+genre.lower()+' '
     return formule+suite[0].lower()+suite[1:],lieu
 
