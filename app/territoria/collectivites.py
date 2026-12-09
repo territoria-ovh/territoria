@@ -7,7 +7,9 @@ import re
 COMMUNAL = r'commune|ville|mairie|municipalit[ée]|maire'
 INTERCOMMUNAL = r"communaut[ée] (?:de communes|d[’']agglom[ée]ration|urbaine)|m[ée]tropole"
 LIAISON = r"(?:de|du|des)[ \t]+|d['’]"
-MENTION = re.compile(rf'\b(?P<genre>{INTERCOMMUNAL}|{COMMUNAL})[ \t]+(?P<liaison>{LIAISON})?', re.I)
+# « commune fictive de Val-Exemple » : le qualificatif, fréquent en démonstration, ne fait pas partie du nom.
+MENTION = re.compile(rf'\b(?P<genre>{INTERCOMMUNAL}|{COMMUNAL})[ \t]+(?:fictive?[ \t]+(?={LIAISON}))?(?P<liaison>{LIAISON})?',
+                     re.I)
 
 # Un nom composé peut contenir des traits d'union, des apostrophes et des particules.
 # La première minuscule est admise après « commune de » (les demandes peuvent être saisies en minuscules).

@@ -42,6 +42,24 @@ class CollectiviteActesTests(unittest.TestCase):
             donnees, relance = arrete_conversation.prepare(demande, None, dossier)
         self.assertEqual((relance, donnees['collectivite']), ('', 'Commune de Villeneuve-Exemple'))
 
+    def test_une_commune_dite_fictive_prime_aussi_sur_le_profil(self):
+        demande = ('Rédige un arrêté temporaire de stationnement pour la commune fictive de Val-Exemplaire : '
+                   'stationnement interdit rue des Tilleuls, du 15 au 17 janvier 2027, pour un déménagement.')
+        with tempfile.TemporaryDirectory() as tmp:
+            dossier = Path(tmp)
+            branding.save(dossier, {'collectivite': IDENTITE})
+            donnees, relance = arrete_conversation.prepare(demande, None, dossier)
+        self.assertEqual((relance, donnees['collectivite']), ('', 'Commune de Val-Exemplaire'))
+
+    def test_extraire_une_collectivite_dite_fictive(self):
+        cas = (('Arrêté pour la ville fictive de Bourg-Exemple, rue des Lilas.', 'Commune de Bourg-Exemple'),
+               ('Pour la commune fictive d’Île-Exemple, interdire le stationnement.', 'Commune d’Île-Exemple'),
+               ('Arrêté de la commune fictive du Val-Exemple portant interdiction.', 'Commune du Val-Exemple'),
+               ('Prends une commune fictive : interdire le stationnement rue des Lilas.', ''))
+        for demande, attendu in cas:
+            with self.subTest(demande=demande):
+                self.assertEqual(arrete_conversation.collectivity(demande), attendu)
+
     def test_la_commune_explicite_reste_reconnue(self):
         self.assertEqual(arrete_conversation.collectivity('Commune de Ville-Exemple-sur-Loire portant interdiction de stationner.'),
                          'Commune de Ville-Exemple-sur-Loire')
