@@ -112,7 +112,8 @@ navigateur → TerritorIA (conteneur) → n8n (conteneur) → TerritorIA (API in
 ```
 
 - 100 % local par défaut. Option : l'API de Mistral, choisie à l'installation, en connaissance de cause.
-  Sans cette option, le seul serveur d'IA accepté est un serveur local compatible OpenAI (LM Studio par défaut) ;
+  Sans cette option, le seul serveur d'IA accepté est un serveur local compatible OpenAI (LM Studio par défaut, ou un
+  serveur du réseau interne indiqué par l'administration : voir [`docs/acces-lmstudio.md`](docs/acces-lmstudio.md)) ;
   avec elle, voir [`docs/mistral.md`](docs/mistral.md) : ce qui part chez Mistral et les démarches RGPD.
 - En fonctionnement, sans l'option Mistral, les seules connexions sortantes sont celles des connecteurs publics,
   désactivés par défaut et activés par l'administration : Légifrance par PISTE (références et dates de textes
@@ -124,6 +125,13 @@ navigateur → TerritorIA (conteneur) → n8n (conteneur) → TerritorIA (API in
 - n8n n'a aucune sortie vers Internet (réseau interne des conteneurs, `internal`) ; seul le conteneur `territoria` a un
   second réseau, pour Légifrance, LM Studio sur la machine (ou l'API de Mistral, avec l'option) et son port publié. Les appels entre TerritorIA, n8n et
   LM Studio ne passent jamais par un proxy, même si la machine en a un.
+- **Proxy de la collectivité.** En fonctionnement, seul le connecteur data.gouv.fr passe par le proxy, s'il est déclaré
+  dans le conteneur (`https_proxy` : Podman y copie par défaut les variables de la machine, Docker celles de sa
+  configuration) ; le conteneur doit quand même résoudre les noms publics, car chaque adresse, recherche comprise, est
+  contrôlée avant l'appel. Le pont Légifrance ignore le proxy (sa bibliothèque ne lit pas ces variables), et l'API de Mistral
+  est jointe en direct. Derrière un proxy obligatoire, ouvrez une sortie directe en HTTPS (port 443) vers
+  `oauth.piste.gouv.fr` et `api.piste.gouv.fr`, et vers `api.mistral.ai` avec l'option Mistral : sans elle, ces
+  services restent injoignables.
 - Mode **solo** : l'interface n'est joignable que depuis la machine (`http://127.0.0.1:8878`) ; l'éditeur de n8n n'est
   publié nulle part. Le mode **équipe** (plusieurs postes, serveur dans les locaux ou VPS, en HTTPS) n'est pas encore
   livré : TerritorIA refuse de démarrer en écoute réseau.
