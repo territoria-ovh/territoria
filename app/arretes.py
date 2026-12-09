@@ -208,6 +208,18 @@ def reviser_signalisation(question, precedent, donnees, data_dir):
 
 _FOURRIERE_AFFIRMEE = re.compile(r"\b(?P<aux>sont|seront|est|sera)\s+(?P<participe>mis|mise|mises|placée?s?|placés)\s+en\s+fourrière\b",
                                  re.I)
+# Sur un texte sans accents ni majuscules : « pourront être mis en fourrière », « seront mis en fourrière »… ; un « ne »
+# juste avant le verbe (« ne pourront être mis en fourrière ») écarte la demande.
+_FOURRIERE_DEMANDEE = re.compile(r"\b(?P<negation>n(?:e\s+|['’]\s*))?(?:(?P<possible>pourr\w*|peu(?:t|vent))\s+"
+                                 r"(?:aussi\s+|egalement\s+)?etre|sont|seront|est|sera)\s+(?:mis(?:es?)?|placee?s?)\s+en\s+fourriere\b")
+
+
+def _fourriere_demandee(context):
+    """Modalité de la mise en fourrière demandée : « pourront être mis », « seront mis », ou rien si elle n'est pas demandée."""
+    demandes = [m for m in _FOURRIERE_DEMANDEE.finditer(context) if not m['negation']]
+    if any(m['possible'] for m in demandes):
+        return 'pourront être mis'
+    return 'seront mis' if demandes else ''
 
 
 def read_completion(completion, facts):
@@ -327,11 +339,21 @@ def read_completion(completion, facts):
         warnings.append('Vérifier que la mesure est nécessaire et proportionnée au motif d’ordre public, et limitée au lieu et à la durée utiles.')
         if category=='circulation':
             warnings.append('Faire poser la signalisation avant la prise d’effet et prévenir les riverains et les services de secours.')
-            if re.search(fourriere, context) and not any(
+            modalite = _fourriere_demandee(context)
+            if (modalite or re.search(fourriere, context)) and not any(
                 re.search(fourriere, legal_sources._plain(texte))
                 for texte in [facts.get('sanctions', ''), *(article['texte'] for article in articles)]
             ):
-                warnings.append('Vérifier le traitement de la mise en fourrière mentionnée dans la demande.')
+                # Le modèle a omis une mise en fourrière demandée : elle rejoint « Contrôle et sanctions », avec la modalité
+                # de la demande. Des sanctions saisies par l'agent remplacent cet article dans le Word : on ne les complète pas.
+                if modalite and not facts.get('sanctions'):
+                    controle = next(article for article in articles if article['role'] == 'controle')
+                    controle['texte'] += (' Les véhicules en infraction aux dispositions du présent arrêté ' + modalite
+                                          + ' en fourrière dans les conditions prévues par le code de la route.')
+                    warnings.append('La mise en fourrière demandée a été ajoutée à l’article « Contrôle et sanctions » : '
+                                    'vérifier sa formulation avant signature.')
+                else:
+                    warnings.append('Vérifier le traitement de la mise en fourrière mentionnée dans la demande.')
             if fourriere_possible and any(
                 re.search(fourriere, simple) and not re.search(possible, simple)
                 for simple in (legal_sources._plain(article['texte']) for article in articles)

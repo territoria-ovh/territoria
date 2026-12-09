@@ -247,6 +247,56 @@ class ArreteTemplateTests(unittest.TestCase):
         self.assertIn(mesure,[a['texte'] for a in resultat['articles']])  # formulation générée conservée
         self.assertNotIn('possibilité',' '.join(resultat['_vigilances']))
 
+    def test_une_fourriere_demandee_mais_omise_rejoint_le_controle_et_le_word(self):
+        import arrete_document
+        from docx import Document
+        controle=('Les agents légalement habilités assureront le contrôle du respect des prescriptions du présent arrêté. '
+                  'Les infractions seront constatées et poursuivies conformément aux dispositions législatives et réglementaires applicables.')
+        cas=(('Les véhicules en infraction pourront être mis en fourrière.','pourront être mis'),
+             ('Les véhicules en stationnement gênant peuvent être mis en fourrière.','pourront être mis'),
+             ('Les véhicules en infraction seront mis en fourrière.','seront mis'))
+        for demande,modalite in cas:
+            with self.subTest(demande=demande):
+                facts={'contexte':'Interdire le stationnement rue des Lilas le 14 juin 2026. '+demande,'objet':'','destinataires':''}
+                content={**self.output,'mesures':['Le stationnement est interdit rue des Lilas le 14 juin 2026.']}
+                completion={'choices':[{'message':{'content':json.dumps(content)}}]}
+                resultat=arretes.read_completion(completion,facts)
+                attendu=(controle+' Les véhicules en infraction aux dispositions du présent arrêté '+modalite
+                         +' en fourrière dans les conditions prévues par le code de la route.')
+                self.assertEqual([a['texte'] for a in resultat['articles'] if a['role']=='controle'],[attendu])
+                vigilances=resultat['_vigilances']
+                self.assertNotIn('Vérifier le traitement de la mise en fourrière mentionnée dans la demande.',vigilances)
+                self.assertIn('La mise en fourrière demandée a été ajoutée à l’article « Contrôle et sanctions » : '
+                              'vérifier sa formulation avant signature.',vigilances)
+                chemin=self.root/'fourriere-ajoutee.docx'
+                arrete_document.create_word(chemin,arrete_document.assemble({**self.input,**facts},resultat))
+                self.assertIn(attendu,[p.text for p in Document(chemin).paragraphs])
+
+    def test_une_fourriere_ecartee_ou_deja_ecrite_n_est_pas_ajoutee(self):
+        cas=(('Les véhicules ne seront pas mis en fourrière.',[]),
+             ('Aucune mise en fourrière n’est prévue.',[]),
+             ('Les véhicules en infraction pourront être mis en fourrière.',
+              ['Les véhicules en infraction pourront être mis en fourrière.']))
+        for demande,mesures in cas:
+            with self.subTest(demande=demande):
+                facts={'contexte':'Interdire le stationnement rue des Lilas le 14 juin 2026. '+demande,'objet':'','destinataires':''}
+                content={**self.output,'mesures':['Le stationnement est interdit rue des Lilas le 14 juin 2026.',*mesures]}
+                completion={'choices':[{'message':{'content':json.dumps(content)}}]}
+                resultat=arretes.read_completion(completion,facts)
+                controle=[a['texte'] for a in resultat['articles'] if a['role']=='controle']
+                self.assertEqual(len(controle),1)
+                self.assertNotIn('fourrière',controle[0])
+                self.assertNotIn('ajoutée à l’article',' '.join(resultat['_vigilances']))
+
+    def test_des_sanctions_saisies_ne_sont_pas_completees_d_office(self):
+        facts={'contexte':'Interdire le stationnement rue des Lilas le 14 juin 2026. Les véhicules en infraction pourront être mis en fourrière.',
+               'objet':'','destinataires':'','sanctions':'Les infractions seront punies de l’amende prévue pour les contraventions de deuxième classe.'}
+        content={**self.output,'mesures':['Le stationnement est interdit rue des Lilas le 14 juin 2026.']}
+        completion={'choices':[{'message':{'content':json.dumps(content)}}]}
+        resultat=arretes.read_completion(completion,facts)
+        self.assertNotIn('fourrière',' '.join(a['texte'] for a in resultat['articles']))
+        self.assertIn('Vérifier le traitement de la mise en fourrière mentionnée dans la demande.',resultat['_vigilances'])
+
     def test_un_acte_hors_police_n_a_ni_sanctions_ni_mise_en_oeuvre_de_voirie(self):
         content={**self.output,'mesures':['Mme Claire Dubois est nommée adjoint administratif territorial stagiaire.']}
         completion={'choices':[{'message':{'content':json.dumps(content)}}]}
